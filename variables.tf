@@ -76,3 +76,45 @@ variable "database_subnets_tags" {
   
   default = {}
 }
+
+# variable "ws_nat_gateway_tags" {
+#   default = {}
+  
+# }
+
+variable "public_route_table_tags" {
+
+  default = {}
+  
+}
+
+variable "private_route_table_tags" {
+
+  default = {}
+  
+}
+
+variable "database_route_table_tags" {
+
+  default = {}
+  
+}
+
+variable "is_peering_require" {
+
+  type = bool
+  default = false
+  
+}
+
+variable "acceptor_vpc_id" {
+  type = string
+  default = ""
+  
+}
+
+variable "vpc_peering_tags" {
+
+  default = {}
+  
+}

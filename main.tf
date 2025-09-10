@@ -64,8 +64,124 @@ resource "aws_subnet" "database" {
         var.common_tags,
         var.database_subnets_tags,
         {
-            Name = "${local.name}-private-${local.az_name[count.index]}"
+            Name = "${local.name}-database-${local.az_name[count.index]}"
         }
     )
     
+}
+
+
+
+# resource "aws_eip" "eip" {
+#      domain = "vpc"
+    
+#  }
+
+# resource "aws_nat_gateway" "main" {
+#     allocation_id = aws_eip.eip.id
+#     subnet_id = aws_subnet.public[0].id
+
+#     tags = merge(
+#         var.common_tags,
+#         var.aws_nat_gateway_tags,
+#         {
+#             Name = "${local.name}"
+#         }
+        
+#     )
+#     depends_on = [aws_internet_gateway.gw]
+
+  
+# }
+
+# Elastic IP and NAT gate way are chargeble because in elastic 
+# elastic IP is fixed to get that fixed IP there is instance running in background so 
+#i have commented these NAT and elastic ip's
+
+resource "aws_route_table" "public" {
+    vpc_id = aws_vpc.main.id
+
+    tags = merge(
+        var.common_tags,
+        var.public_route_table_tags,
+        {
+            Name = "${local.name}-public"
+        }
+
+    )
+
+}
+
+resource "aws_route_table" "private" {
+    vpc_id = aws_vpc.main.id
+
+    tags = merge(
+        var.common_tags,
+        var.private_route_table_tags,
+        {
+            Name = "${local.name}-private"
+        }
+    )
+  
+}
+
+resource "aws_route_table" "database" {
+    vpc_id = aws_vpc.main.id 
+
+    tags = merge(
+        var.common_tags,
+        var.database_route_table_tags,
+        {
+            Name = "${local.name}-database"
+        }
+    )
+  
+}
+
+resource "aws_route" "public_route" {
+    route_table_id            = aws_route_table.public.id 
+    destination_cidr_block    = "0.0.0.0/0"
+    gateway_id = aws_internet_gateway.gw.id
+    
+     
+  
+}
+
+resource "aws_route" "private_route" {
+      route_table_id            = aws_route_table.private.id 
+      destination_cidr_block    = "0.0.0.0/0"
+      gateway_id = aws_internet_gateway.gw.id # due error i have added internet gate but we need to add NAT gate way here
+      #gateway_id = aws_nat_gateway.gw.id for private route table we need to add nat gate way but we commente that one
+     
+   
+}
+
+resource "aws_route" "database_route" {
+      route_table_id            = aws_route_table.database.id 
+      destination_cidr_block    = "0.0.0.0/0"
+      gateway_id = aws_internet_gateway.gw.id # due error i have added internet gate but we need to add NAT gate way here
+ #     #gateway_id = aws_nat_gateway.gw.id for private route table we need to add nat gate way but we commente that one
+     
+  
+}
+
+resource "aws_route_table_association" "public" {
+    count = length(var.public_subnets_cidr)
+    subnet_id = element(aws_subnet.public[*].id,count.index)
+    route_table_id = aws_route_table.public.id
+  
+}
+
+resource "aws_route_table_association" "private" {
+    count = length(var.private_subnets_cidr)
+    subnet_id = element(aws_subnet.private[*].id,count.index)
+    route_table_id = aws_route_table.private.id
+  
+}
+
+resource "aws_route_table_association" "database" {
+    count = length(var.database_subnets_cidr)
+    subnet_id = element(aws_subnet.database[*].id,count.index)
+    route_table_id = aws_route_table.database.id
+  
 }
